@@ -1,0 +1,47 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: bookswap
+      POSTGRES_USER: bookswap
+      POSTGRES_PASSWORD: bookswap
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/auth-gateway-go/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  volume-hub:
+    build: ./backend/volume-hub-java
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bookswap
+      SPRING_DATASOURCE_USERNAME: bookswap
+      SPRING_DATASOURCE_PASSWORD: bookswap
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+
+  auth-gateway:
+    build: ./backend/auth-gateway-go
+    environment:
+      AUTH_DB_DSN: postgres://bookswap:bookswap@db:5432/bookswap?sslmode=disable
+      JWT_SECRET: secretkey
+      PORT: 8081
+    ports:
+      - "8081:8081"
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - volume-hub
+      - auth-gateway
+
+volumes:
+  pgdata:

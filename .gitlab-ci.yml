@@ -1,0 +1,28 @@
+stages:
+  - test
+  - build
+  - deploy
+
+.runner_template: &runner_template
+  tags:
+    - students-buildkit-medium
+
+test_backend:
+  <<: *runner_template
+  stage: test
+  image: maven:3.9.6-eclipse-temurin-17
+  script:
+    - cd backend/volume-hub-java
+    - mvn test
+
+test_auth:
+  <<: *runner_template
+  stage: test
+  image: golang:1.23
+  variables:
+    GOCACHE: "$CI_PROJECT_DIR/.cache/go-build"
+  script:
+    - mkdir -p $GOCACHE
+    - cd backend/auth-gateway-go
+    - go mod tidy
+    - go test ./...
